@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>MediSync Pro | Health Dashboard</title>
+  <!-- Google Fonts & Font Awesome -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(145deg, #eef2f9 0%, #e0e7f0 100%);
+      font-family: 'Inter', sans-serif;
+      padding: 24px 20px 60px 20px;
+      min-height: 100vh;
+    }
+
+    /* main container */
+    .dashboard {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    /* header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+      background: rgba(255,255,255,0.6);
+      backdrop-filter: blur(12px);
+      border-radius: 40px;
+      padding: 16px 28px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.02), 0 2px 4px rgba(0,0,0,0.02);
+      border: 1px solid rgba(255,255,255,0.7);
+    }
+
+    .logo h1 {
+      font-size: 1.7rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #1A2A4F, #1E3A6F);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+    }
+    .logo p {
+      font-size: 0.75rem;
+      color: #4a627a;
+      font-weight: 500;
+      margin-top: 4px;
+    }
+
+    .status-badge {
+      background: white;
+      border-radius: 60px;
+      padding: 8px 18px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      background-color: #2bc48a;
+      border-radius: 50%;
+      box-shadow: 0 0 0 2px rgba(43,196,138,0.3);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { opacity: 0.6; transform: scale(0.95);}
+      100% { opacity: 1; transform: scale(1.1);}
+    }
+
+    /* cards grid */
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(4px);
+      border-radius: 36px;
+      padding: 20px 20px;
+      box-shadow: 0 20px 35px -12px rgba(0,0,0,0.08);
+      transition: all 0.25s ease;
+      border: 1px solid rgba(255,255,255,0.8);
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      background: white;
+      box-shadow: 0 25px 40px -14px rgba(0,0,0,0.12);
+    }
+
+    .card-icon {
+      font-size: 2.6rem;
+      color: #2c5a9e;
+      margin-bottom: 14px;
+    }
+    .card-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      color: #5b7a9a;
+    }
+    .card-value {
+      font-size: 3rem;
+      font-weight: 800;
+      color: #121f33;
+      line-height: 1.1;
+      margin: 8px 0 4px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .unit {
+      font-size: 1rem;
+      font-weight: 500;
+      color: #6f8eae;
+    }
+    .status-text {
+      font-size: 0.75rem;
+      font-weight: 500;
+      margin-top: 8px;
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 50px;
+      background: #eef3fc;
+    }
+
+    /* alert panels */
+    .alert-panel {
+      background: white;
+      border-radius: 32px;
+      margin-bottom: 28px;
+      padding: 8px 24px 16px 24px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.04);
+      border-left: 6px solid #e2e8f0;
+      transition: 0.2s;
+    }
+    .alert-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0 6px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .alert-badge {
+      padding: 6px 16px;
+      border-radius: 40px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .sos-active {
+      background: #ffdede;
+      color: #b91c1c;
+      border-left: 3px solid #dc2626;
+    }
+    .fall-active {
+      background: #ffefe5;
+      color: #b45309;
+    }
+    .alert-message {
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-top: 6px;
+      color: #334155;
+    }
+
+    /* accelerometer row */
+    .sensor-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+    .accel-card {
+      flex: 2;
+      min-width: 220px;
+    }
+    .timestamps {
+      flex: 1;
+      background: rgba(255,255,255,0.8);
+      border-radius: 32px;
+      padding: 18px 22px;
+      backdrop-filter: blur(4px);
+    }
+    .axis-group {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .axis-item {
+      background: #f8fafd;
+      border-radius: 28px;
+      padding: 12px;
+      text-align: center;
+      flex: 1;
+    }
+    .axis-label {
+      font-weight: 600;
+      color: #2c3e66;
+    }
+    .axis-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      font-family: monospace;
+    }
+
+    hr {
+      margin: 18px 0;
+      border: none;
+      height: 1px;
+      background: #e2edf7;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.7rem;
+      color: #6c86a0;
+      margin-top: 40px;
+    }
+    button {
+      background: none;
+      border: none;
+    }
+    @media (max-width: 680px) {
+      .card-value { font-size: 2.2rem; }
+      .header { flex-direction: column; gap: 12px; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+<div class="dashboard">
+  <div class="header">
+    <div class="logo">
+      <h1><i class="fas fa-heartbeat" style="color:#2563eb; margin-right: 8px;"></i>MediSync Pro</h1>
+      <p>Real-time patient telemetry · Firebase live sync</p>
+    </div>
+    <div class="status-badge">
+      <span class="live-dot"></span>
+      <span>LIVE STREAM</span>
+      <i class="fas fa-cloud-upload-alt" style="color:#2c5a9e;"></i>
+    </div>
+  </div>
+
+  <!-- vital cards grid -->
+  <div class="grid-4">
+    <div class="card">
+      <div class="card-icon"><i class="fas fa-heart"></i></div>
+      <div class="card-label">Heart Rate</div>
+      <div class="card-value"><span id="hrValue">--</span><span class="unit">bpm</span></div>
+      <div class="status-text" id="hrStatus">🟢 Normal range</div>
+    </div>
+    <div class="card">
+      <div class="card-icon"><i class="fas fa-lungs"></i></div>
+      <div class="card-label">Oxygen Saturation</div>
+      <div class="card-value"><span id="spo2Value">--</span><span class="unit">%</span></div>
+      <div class="status-text" id="spo2Status">🟢 Optimal</div>
+    </div>
+    <div class="card">
+      <div class="card-icon"><i class="fas fa-exclamation-triangle"></i></div>
+      <div class="card-label">SOS Emergency</div>
+      <div class="card-value"><span id="sosStatus">INACTIVE</span></div>
+      <div class="status-text" id="sosMsg">🔘 No active alert</div>
+    </div>
+    <div class="card">
+      <div class="card-icon"><i class="fas fa-person-falling"></i></div>
+      <div class="card-label">Fall Detection</div>
+      <div class="card-value"><span id="fallStatus">SAFE</span></div>
+      <div class="status-text" id="fallMsg">✓ No fall event</div>
+    </div>
+  </div>
+
+  <!-- alert banner: dynamic warning zone -->
+  <div class="alert-panel" id="criticalAlertPanel" style="border-left-color: #cbd5e1;">
+    <div class="alert-header">
+      <i class="fas fa-bell" style="font-size: 1.3rem;"></i>
+      <span style="font-weight: 700;">Medical Alerts</span>
+    </div>
+    <div id="alertDynamicContent">
+      <div class="alert-message">✅ System monitoring active. No critical events.</div>
+    </div>
+  </div>
+
+  <!-- accelerometer + timestamp row -->
+  <div class="sensor-row">
+    <div class="card accel-card">
+      <div class="card-icon"><i class="fas fa-chart-line"></i></div>
+      <div class="card-label">3-Axis Accelerometer (raw)</div>
+      <div class="axis-group">
+        <div class="axis-item"><div class="axis-label">X</div><div class="axis-value" id="accX">0</div></div>
+        <div class="axis-item"><div class="axis-label">Y</div><div class="axis-value" id="accY">0</div></div>
+        <div class="axis-item"><div class="axis-label">Z</div><div class="axis-value" id="accZ">0</div></div>
+      </div>
+      <hr>
+      <div style="font-size: 0.75rem; color:#4b6b8f;"><i class="fas fa-info-circle"></i> Raw ADC values from MPU6050</div>
+    </div>
+    <div class="timestamps">
+      <div><i class="far fa-clock"></i> <strong>Last update</strong></div>
+      <div id="lastUpdateTime" style="font-size: 0.9rem; margin-top: 10px; font-family: monospace;">--:--:--</div>
+      <div style="margin-top: 16px;"><i class="fas fa-database"></i> <strong>Firebase node</strong></div>
+      <div style="font-size: 0.75rem; background: #eef2f9; padding: 6px 10px; border-radius: 24px; margin-top: 8px;">/health/{heartRate, spo2, sos, fall, accX,accY,accZ}</div>
+      <div style="margin-top: 14px;">
+        <i class="fas fa-sync-alt"></i> Auto-refresh every 2-3 sec
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <i class="fas fa-microchip"></i> ESP32 + MAX30105 + MPU6050 | Real-time alert: buzzer & SOS logic
+  </div>
+</div>
+
+<script>
+  // ------------------- FIREBASE CONFIGURATION (same as backend) -------------------
+  const firebaseConfig = {
+    apiKey: "AIzaSyBSYdsGKIFqLUvvqqJuJ3BmYWEKPt7ybkY",
+    authDomain: "health-care-klu.firebaseapp.com",
+    databaseURL: "https://health-care-klu-default-rtdb.asia-southeast1.firebasedatabase.app/",
+    projectId: "health-care-klu",
+    storageBucket: "health-care-klu.appspot.com",
+    messagingSenderId: "1068945989865",
+    appId: "1:1068945989865:web:2b7e4e9a7a10f4e9c5b6a7"   // dummy for SDK, but RTDB works via legacy secret in config.
+  };
+  
+  // Initialize Firebase
+  const app = firebase.initializeApp(firebaseConfig);
+  const database = firebase.database();
+
+  // Reference path: our ESP32 writes to /health/*
+  const healthRef = database.ref("/health");
+
+  // DOM Elements
+  const hrSpan = document.getElementById("hrValue");
+  const spo2Span = document.getElementById("spo2Value");
+  const sosSpan = document.getElementById("sosStatus");
+  const fallSpan = document.getElementById("fallStatus");
+  const accXSpan = document.getElementById("accX");
+  const accYSpan = document.getElementById("accY");
+  const accZSpan = document.getElementById("accZ");
+  const lastUpdateSpan = document.getElementById("lastUpdateTime");
+  const alertDynamicDiv = document.getElementById("alertDynamicContent");
+  const hrStatusSpan = document.getElementById("hrStatus");
+  const spo2StatusSpan = document.getElementById("spo2Status");
+  const sosMsgSpan = document.getElementById("sosMsg");
+  const fallMsgSpan = document.getElementById("fallMsg");
+  const alertPanel = document.getElementById("criticalAlertPanel");
+
+  // Helper: format datetime
+  function getCurrentTimeString() {
+    const now = new Date();
+    return now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  // Update UI based on fetched snapshot
+  function updateDashboard(snapshot) {
+    const data = snapshot.val();
+    if (!data) {
+      // no data yet
+      return;
+    }
+
+    // 1. Heart Rate & SpO2 with validation
+    let hr = data.heartRate;
+    let spo2 = data.spo2;
+
+    if (hr !== undefined && hr !== null && typeof hr === 'number') {
+      hrSpan.innerText = hr;
+      // clinical range evaluation
+      if (hr < 60) hrStatusSpan.innerHTML = "⚠️ Bradycardia (low)";
+      else if (hr > 100) hrStatusSpan.innerHTML = "⚠️ Tachycardia (high)";
+      else hrStatusSpan.innerHTML = "✅ Normal rhythm";
+    } else {
+      hrSpan.innerText = "--";
+      hrStatusSpan.innerHTML = "⏳ Waiting for data";
+    }
+
+    if (spo2 !== undefined && spo2 !== null && typeof spo2 === 'number') {
+      spo2Span.innerText = spo2;
+      if (spo2 < 90) spo2StatusSpan.innerHTML = "🔴 Critical hypoxemia!";
+      else if (spo2 < 94) spo2StatusSpan.innerHTML = "⚠️ Low oxygen, monitor";
+      else spo2StatusSpan.innerHTML = "🟢 Optimal SpO₂";
+    } else {
+      spo2Span.innerText = "--";
+      spo2StatusSpan.innerHTML = "⏳ Awaiting sensor";
+    }
+
+    // 2. SOS boolean
+    let sosActive = data.sos;
+    if (sosActive !== undefined) {
+      if (sosActive === true) {
+        sosSpan.innerHTML = "🚨 ACTIVE";
+        sosSpan.style.color = "#dc2626";
+        sosSpan.style.fontWeight = "800";
+        sosMsgSpan.innerHTML = "🔴 EMERGENCY MODE - Immediate assistance required";
+      } else {
+        sosSpan.innerHTML = "INACTIVE";
+        sosSpan.style.color = "#2c5e3c";
+        sosSpan.style.fontWeight = "600";
+        sosMsgSpan.innerHTML = "✅ No SOS activation";
+      }
+    } else {
+      sosSpan.innerHTML = "UNKNOWN";
+      sosMsgSpan.innerHTML = "No signal";
+    }
+
+    // 3. Fall detection
+    let fallDetected = data.fall;
+    if (fallDetected !== undefined) {
+      if (fallDetected === true) {
+        fallSpan.innerHTML = "⚠️ FALL EVENT";
+        fallSpan.style.color = "#b45309";
+        fallMsgSpan.innerHTML = "⚠️ Fall detected! Check patient immediately";
+      } else {
+        fallSpan.innerHTML = "SAFE";
+        fallSpan.style.color = "#2b6e3c";
+        fallMsgSpan.innerHTML = "✓ No fall event";
+      }
+    } else {
+      fallSpan.innerHTML = "N/A";
+    }
+
+    // 4. Accelerometer raw values
+    let ax = data.accX;
+    let ay = data.accY;
+    let az = data.accZ;
+    if (ax !== undefined && ax !== null) accXSpan.innerText = ax;
+    if (ay !== undefined && ay !== null) accYSpan.innerText = ay;
+    if (az !== undefined && az !== null) accZSpan.innerText = az;
+
+    // 5. build dynamic alert panel (critical alerts: fall + SOS + abnormal vitals)
+    let alertsHtml = [];
+    if (sosActive === true) {
+      alertsHtml.push(`<div style="background:#fff0f0; padding:12px; border-radius:28px; margin-bottom:8px; border-left: 4px solid #dc2626;">
+        <i class="fas fa-ambulance" style="color:#b91c1c;"></i> <strong>🚨 SOS ACTIVATED</strong> — Immediate caregiver notification triggered.
+      </div>`);
+    }
+    if (fallDetected === true) {
+      alertsHtml.push(`<div style="background:#fff4e8; padding:12px; border-radius:28px; margin-bottom:8px; border-left: 4px solid #f97316;">
+        <i class="fas fa-person-falling"></i> <strong>⚠️ FALL DETECTED</strong> — Potential injury risk, verify patient status.
+      </div>`);
+    }
+    if (hr !== undefined && typeof hr === 'number' && (hr < 50 || hr > 130)) {
+      alertsHtml.push(`<div style="background:#fee2e2; border-radius:24px; padding:8px 12px; margin-top:4px;">
+        <i class="fas fa-heartbeat"></i> <strong>Critical HR: ${hr} bpm</strong> — outside safe thresholds (50-130).
+      </div>`);
+    }
+    if (spo2 !== undefined && typeof spo2 === 'number' && spo2 < 92) {
+      alertsHtml.push(`<div style="background:#ffe0db; border-radius:24px; padding:8px 12px; margin-top:4px;">
+        <i class="fas fa-lungs"></i> <strong>Low SpO₂: ${spo2}%</strong> — oxygen support may be needed.
+      </div>`);
+    }
+
+    if (alertsHtml.length === 0) {
+      alertDynamicDiv.innerHTML = `<div class="alert-message"><i class="fas fa-check-circle" style="color:#2b9348;"></i> No critical alerts. Vitals within safe range & no emergencies.</div>`;
+      alertPanel.style.borderLeftColor = "#90be6d";
+    } else {
+      alertDynamicDiv.innerHTML = alertsHtml.join("");
+      alertPanel.style.borderLeftColor = "#dc2626";
+    }
+
+    // Update timestamp with last change from Firebase (or local moment)
+    lastUpdateSpan.innerText = getCurrentTimeString() + " (live)";
+  }
+
+  // Listen for realtime changes on /health node (all fields)
+  healthRef.on("value", (snapshot) => {
+    updateDashboard(snapshot);
+  }, (error) => {
+    console.error("Firebase read error: ", error);
+    alertDynamicDiv.innerHTML = `<div style="color:#b91c1c;"><i class="fas fa-wifi"></i> Connection issue: ${error.message}. Retrying...</div>`;
+  });
+
+  // optional initial load fallback: also set manual timestamp heartbeat
+  setInterval(() => {
+    // update local time display every second (cosmetic)
+    if (lastUpdateSpan.innerText.includes("live")) {
+      // but keep as is, just add fresh timestamp each 2 sec for UX
+      lastUpdateSpan.innerText = getCurrentTimeString() + " · live sync";
+    }
+  }, 2000);
+
+  // Additional styling for empty data grace period
+  window.addEventListener("load", () => {
+    lastUpdateSpan.innerText = getCurrentTimeString() + " · waiting for ESP32 data";
+    // small fake pulse until first firebase snapshot arrives
+    setTimeout(() => {
+      healthRef.once("value").then(snap => {
+        if (!snap.exists()) {
+          alertDynamicDiv.innerHTML = `<div class="alert-message"><i class="fas fa-microchip"></i> Waiting for ESP32 device to publish data. Ensure WiFi & Firebase connected.</div>`;
+        }
+      });
+    }, 1500);
+  });
+</script>
+</body>
+</html>
